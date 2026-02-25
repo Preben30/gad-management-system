@@ -1,0 +1,56 @@
+{
+	"name": "gad-server",
+	"version": "1.0.0",
+	"main": "src/server.ts",
+	"type": "module",
+	"private": true,
+	"scripts": {
+		"dev": "nodemon",
+		"build": "tsc",
+		"start": "bun run dist/server.js",
+		"postinstall": "prisma generate",
+		"lint": "biome check .",
+		"format": "biome check --write",
+		"prisma:generate": "prisma generate",
+		"prisma:migrate": "prisma migrate dev",
+		"prisma:studio": "prisma studio",
+		"prisma:seed": "bunx tsx prisma/seed.ts",
+		"prisma:reset": "prisma migrate reset",
+		"prisma:format": "bunx prisma-case-format --file prisma/schema.prisma --table-case pascal --field-case camel --map-table-case snake,plural --map-field-case snake"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "2.2.6",
+		"@types/bun": "latest",
+		"@types/cookie-parser": "^1.4.10",
+		"@types/cors": "^2.8.19",
+		"@types/express": "^5.0.3",
+		"@types/jsonwebtoken": "^9.0.10",
+		"@types/nodemailer": "^7.0.3",
+		"nodemon": "^3.1.10",
+		"prisma": "^7.0.1",
+		"prisma-case-format": "^2.2.1",
+		"tsx": "^4.20.6"
+	},
+	"peerDependencies": {
+		"typescript": "^5.9.3"
+	},
+	"dependencies": {
+		"@prisma/adapter-pg": "^7.0.1",
+		"@prisma/client": "^7.0.1",
+		"@types/pdfkit": "^0.17.3",
+		"@types/pg": "^8.15.6",
+		"cookie-parser": "^1.4.7",
+		"cors": "^2.8.5",
+		"docx": "^9.5.1",
+		"dotenv": "^17.2.3",
+		"exceljs": "^4.4.0",
+		"express": "^5.1.0",
+		"jsonwebtoken": "^9.0.2",
+		"nodemailer": "^7.0.10",
+		"openai": "^6.8.1",
+		"pdfkit": "^0.17.2",
+		"pg": "^8.16.3",
+		"socket.io": "^4.8.1",
+		"zod": "^4.1.12"
+	}
+}

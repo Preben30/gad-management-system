@@ -1,0 +1,583 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id                    Int               @id @default(autoincrement())
+  email                 String            @unique
+  password              String
+  firstName             String            @map("first_name")
+  middleName            String?           @map("middle_name")
+  lastName              String            @map("last_name")
+  suffix                String?
+  roleId                Int?              @map("role_id")
+  status                UserStatus        @default(Active)
+  createdAt             DateTime          @default(now()) @map("created_at")
+  updatedAt             DateTime          @updatedAt @map("updated_at")
+  reviews               Assessment[]      @relation("ReviewerAssessments")
+  receivedMessages      ChatMessage[]     @relation("ReceivedMessages")
+  sentMessages          ChatMessage[]     @relation("SentMessages")
+  document              Document[]
+  markedAttendances     EventAttendance[] @relation("AttendanceMarker")
+  eventAttendances      EventAttendance[] @relation("UserAttendances")
+  createdEvents         Event[]           @relation("EventCreator")
+  approvedGadPlans      GadPlan[]         @relation("ApprovedPlans")
+  assignedGadPlans      GadPlan[]         @relation("AssignedPlans")
+  createdGadPlans       GadPlan[]         @relation("CreatedPlans")
+  personnelAttributions PsAttribution[]   @relation("PersonnelAttributions")
+  generatedReports      ReportHistory[]   @relation("GeneratedReports")
+  createdSurveys        Survey[]          @relation("SurveyCreator")
+  role                  Role?             @relation(fields: [roleId], references: [id])
+
+  @@map("users")
+}
+
+model Role {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  users       User[]
+
+  @@map("roles")
+}
+
+model Budget {
+  id          Int      @id @default(1)
+  totalAmount Float    @map("total_amount")
+  description String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("budgets")
+}
+
+model GadPlan {
+  id             Int            @id @default(autoincrement())
+  title          String
+  description    String?
+  year           Int
+  status         GadPlanStatus  @default(Draft)
+  createdBy      Int            @map("created_by")
+  assignedTo     Int?           @map("assigned_to")
+  approvedBy     Int?           @map("approved_by")
+  approvalDate   DateTime?      @map("approval_date")
+  isAiGenerated  Boolean        @default(false) @map("is_ai_generated")
+  feedback       String?
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  assessments    Assessment[]
+  documents      Document[]
+  gadActivities  GadActivity[]
+  gadBudgetPlans GadBudgetPlan?
+  approver       User?          @relation("ApprovedPlans", fields: [approvedBy], references: [id])
+  assignee       User?          @relation("AssignedPlans", fields: [assignedTo], references: [id])
+  creator        User           @relation("CreatedPlans", fields: [createdBy], references: [id], onDelete: Cascade)
+
+  @@map("gad_plans")
+}
+
+model GadBudgetPlan {
+  id          Int      @id @default(autoincrement())
+  gadPlanId   Int      @unique @map("gad_plan_id")
+  totalAmount Float    @map("total_amount")
+  remarks     String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  gadPlan     GadPlan  @relation(fields: [gadPlanId], references: [id], onDelete: Cascade)
+
+  @@map("gad_budget_plans")
+}
+
+model Agency {
+  id            Int                 @id @default(autoincrement())
+  name          String              @unique
+  description   String?
+  status        AgencyStatus        @default(Active)
+  createdAt     DateTime            @default(now()) @map("created_at")
+  updatedAt     DateTime            @updatedAt @map("updated_at")
+  gadActivities GadActivityAgency[]
+
+  @@map("agencies")
+}
+
+model OfficeUnit {
+  id            Int                     @id @default(autoincrement())
+  name          String
+  description   String?
+  type          OfficeUnitType
+  status        OfficeUnitStatus        @default(Active)
+  createdAt     DateTime                @default(now()) @map("created_at")
+  updatedAt     DateTime                @updatedAt @map("updated_at")
+  gadActivities GadActivityOfficeUnit[]
+
+  @@map("office_units")
+}
+
+model BudgetSource {
+  id            Int                @id @default(autoincrement())
+  name          String
+  description   String?
+  status        BudgetSourceStatus @default(Active)
+  createdAt     DateTime           @default(now()) @map("created_at")
+  updatedAt     DateTime           @updatedAt @map("updated_at")
+  gadActivities GadActivity[]
+
+  @@map("budget_sources")
+}
+
+model GadActivity {
+  id                          Int                     @id @default(autoincrement())
+  gadPlanId                   Int                     @map("gad_plan_id")
+  activity                    String
+  gadIssueOrMandates          String?                 @map("gad_issue_or_mandates")
+  indicatorTarget             String?                 @map("indicator_target")
+  objective                   String?
+  timeline                    String?
+  budget                      Float
+  budgetSourceId              Int?                    @map("budget_source_id")
+  aiGenerated                 Boolean                 @default(false) @map("ai_generated")
+  status                      GadActivityStatus       @default(Pending)
+  focusType                   FocusType               @default(Client_Focused) @map("focus_type")
+  createdAt                   DateTime                @default(now()) @map("created_at")
+  updatedAt                   DateTime                @updatedAt @map("updated_at")
+  relevantLguProgramOrProject String?                 @map("relevant_lgu_program_or_project")
+  budgetSource                BudgetSource?           @relation(fields: [budgetSourceId], references: [id])
+  gadPlan                     GadPlan                 @relation(fields: [gadPlanId], references: [id], onDelete: Cascade)
+  relevantAgencies            GadActivityAgency[]
+  responsibleOfficeUnits      GadActivityOfficeUnit[]
+  psAttributions              PsAttribution[]         @relation("ActivityAttributions")
+
+  @@map("gad_activities")
+}
+
+model GadActivityOfficeUnit {
+  id            Int         @id @default(autoincrement())
+  gadActivityId Int         @map("gad_activity_id")
+  officeUnitId  Int         @map("office_unit_id")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  gadActivity   GadActivity @relation(fields: [gadActivityId], references: [id], onDelete: Cascade)
+  officeUnit    OfficeUnit  @relation(fields: [officeUnitId], references: [id], onDelete: Cascade)
+
+  @@unique([gadActivityId, officeUnitId])
+  @@map("gad_activity_office_units")
+}
+
+model GadActivityAgency {
+  id            Int         @id @default(autoincrement())
+  gadActivityId Int         @map("gad_activity_id")
+  agencyId      Int         @map("agency_id")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  agency        Agency      @relation(fields: [agencyId], references: [id], onDelete: Cascade)
+  gadActivity   GadActivity @relation(fields: [gadActivityId], references: [id], onDelete: Cascade)
+
+  @@unique([gadActivityId, agencyId])
+  @@map("gad_activity_agencies")
+}
+
+model Document {
+  id         Int      @id @default(autoincrement())
+  gadPlanId  Int      @map("gad_plan_id")
+  name       String
+  filePath   String   @map("file_path")
+  fileType   String   @map("file_type")
+  uploadedBy Int      @map("uploaded_by")
+  uploadedAt DateTime @default(now()) @map("uploaded_at")
+  gadPlan    GadPlan  @relation(fields: [gadPlanId], references: [id], onDelete: Cascade)
+  uploader   User     @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+
+  @@map("documents")
+}
+
+model Assessment {
+  id         Int      @id @default(autoincrement())
+  gadPlanId  Int      @map("gad_plan_id")
+  reviewerId Int      @map("reviewer_id")
+  remarks    String?
+  rating     Int?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  gadPlan    GadPlan  @relation(fields: [gadPlanId], references: [id], onDelete: Cascade)
+  reviewer   User     @relation("ReviewerAssessments", fields: [reviewerId], references: [id], onDelete: Cascade)
+
+  @@map("assessments")
+}
+
+model ReportHistory {
+  id           Int          @id @default(autoincrement())
+  reportName   String       @map("report_name")
+  reportType   ReportType   @map("report_type")
+  format       ReportFormat
+  status       ReportStatus @default(Generating)
+  filePath     String?      @map("file_path")
+  fileSize     Int?         @map("file_size")
+  filters      String?
+  generatedBy  Int          @map("generated_by")
+  errorMessage String?      @map("error_message")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  updatedAt    DateTime     @updatedAt @map("updated_at")
+  downloadAt   DateTime?    @map("download_at")
+  generator    User         @relation("GeneratedReports", fields: [generatedBy], references: [id], onDelete: Cascade)
+
+  @@map("report_histories")
+}
+
+model Event {
+  id                     Int               @id @default(autoincrement())
+  title                  String
+  description            String?
+  gadPlanId              Int?              @map("gad_plan_id")
+  gadActivityId          Int?              @map("gad_activity_id")
+  location               String?
+  startDateTime          DateTime          @map("start_date_time")
+  endDateTime            DateTime          @map("end_date_time")
+  durationHours          Float             @map("duration_hours")
+  createdBy              Int               @map("created_by")
+  maxAttendees           Int?              @map("max_attendees")
+  status                 EventStatus       @default(Scheduled)
+  remarks                String?
+  allowGuestRegistration Boolean           @default(false) @map("allow_guest_registration")
+  registrationLink       String?           @unique @map("registration_link")
+  createdAt              DateTime          @default(now()) @map("created_at")
+  updatedAt              DateTime          @updatedAt @map("updated_at")
+  attendances            EventAttendance[]
+  creator                User              @relation("EventCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+
+  @@index([status, startDateTime])
+  @@index([gadPlanId])
+  @@index([gadActivityId])
+  @@map("events")
+}
+
+model EventAttendance {
+  id                Int              @id @default(autoincrement())
+  eventId           Int              @map("event_id")
+  userId            Int?             @map("user_id")
+  isGuest           Boolean          @default(false) @map("is_guest")
+  guestName         String?          @map("guest_name")
+  guestEmail        String?          @map("guest_email")
+  guestPhone        String?          @map("guest_phone")
+  guestOrganization String?          @map("guest_organization")
+  status            AttendanceStatus @default(Registered)
+  hoursAttended     Float?           @map("hours_attended")
+  hourlyRate        Float?           @map("hourly_rate")
+  role              String?
+  remarks           String?
+  markedAt          DateTime?        @map("marked_at")
+  markedBy          Int?             @map("marked_by")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  event             Event            @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  marker            User?            @relation("AttendanceMarker", fields: [markedBy], references: [id])
+  user              User?            @relation("UserAttendances", fields: [userId], references: [id], onDelete: Cascade)
+  psAttribution     PsAttribution?   @relation("AttendanceAttribution")
+
+  @@unique([eventId, userId])
+  @@unique([eventId, guestEmail])
+  @@index([userId, status])
+  @@index([eventId, status])
+  @@index([isGuest])
+  @@map("event_attendances")
+}
+
+model PsAttribution {
+  id                Int                 @id @default(autoincrement())
+  personnelId       Int                 @map("personnel_id")
+  gadActivityId     Int?                @map("gad_activity_id")
+  periodStart       DateTime            @map("period_start")
+  periodEnd         DateTime            @map("period_end")
+  role              String
+  allocationRate    Float               @map("allocation_rate")
+  monthlyCost       Float               @map("monthly_cost")
+  remarks           String?
+  status            PsAttributionStatus @default(Active)
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+  eventAttendanceId Int?                @unique @map("event_attendance_id")
+  hourlyRate        Float?              @map("hourly_rate")
+  hoursWorked       Float?              @map("hours_worked")
+  isEventBased      Boolean             @default(false) @map("is_event_based")
+  totalCompensation Float?              @map("total_compensation")
+  eventAttendance   EventAttendance?    @relation("AttendanceAttribution", fields: [eventAttendanceId], references: [id], onDelete: Cascade)
+  gadActivity       GadActivity?        @relation("ActivityAttributions", fields: [gadActivityId], references: [id], onDelete: Cascade)
+  personnel         User                @relation("PersonnelAttributions", fields: [personnelId], references: [id], onDelete: Cascade)
+
+  @@map("ps_attributions")
+}
+
+model ChatMessage {
+  id         Int      @id @default(autoincrement())
+  senderId   Int      @map("sender_id")
+  receiverId Int      @map("receiver_id")
+  content    String
+  read       Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([senderId, receiverId])
+  @@index([receiverId, read])
+  @@map("chat_messages")
+}
+
+model Survey {
+  id          Int              @id @default(autoincrement())
+  title       String
+  description String
+  surveyType  SurveyType       @map("survey_type")
+  status      SurveyStatus     @default(Draft)
+  startDate   DateTime?        @map("start_date")
+  endDate     DateTime?        @map("end_date")
+  createdBy   Int              @map("created_by")
+  shareLink   String?          @unique @map("share_link")
+  settings    String?
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  questions   SurveyQuestion[]
+  responses   SurveyResponse[]
+  creator     User             @relation("SurveyCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+
+  @@index([status, surveyType])
+  @@index([createdBy])
+  @@map("surveys")
+}
+
+model QuestionBank {
+  id              Int              @id @default(autoincrement())
+  question        String
+  questionType    QuestionType     @map("question_type")
+  category        QuestionCategory
+  options         String?
+  isTemplate      Boolean          @default(true) @map("is_template")
+  createdBy       Int?             @map("created_by")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  usedInQuestions SurveyQuestion[]
+
+  @@index([category, questionType])
+  @@map("question_banks")
+}
+
+model SurveyQuestion {
+  id             Int              @id @default(autoincrement())
+  surveyId       Int              @map("survey_id")
+  questionBankId Int?             @map("question_bank_id")
+  questionText   String           @map("question_text")
+  questionType   QuestionType     @map("question_type")
+  category       QuestionCategory
+  options        String?
+  isRequired     Boolean          @default(false) @map("is_required")
+  orderIndex     Int              @map("order_index")
+  settings       String?
+  createdAt      DateTime         @default(now()) @map("created_at")
+  updatedAt      DateTime         @updatedAt @map("updated_at")
+  answers        SurveyAnswer[]
+  questionBank   QuestionBank?    @relation(fields: [questionBankId], references: [id])
+  survey         Survey           @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId, orderIndex])
+  @@index([category])
+  @@map("survey_questions")
+}
+
+model SurveyResponse {
+  id           Int            @id @default(autoincrement())
+  surveyId     Int            @map("survey_id")
+  respondentId Int?           @map("respondent_id")
+  isAnonymous  Boolean        @default(false) @map("is_anonymous")
+  isComplete   Boolean        @default(false) @map("is_complete")
+  ipAddress    String?        @map("ip_address")
+  userAgent    String?        @map("user_agent")
+  startedAt    DateTime       @default(now()) @map("started_at")
+  completedAt  DateTime?      @map("completed_at")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+  answers      SurveyAnswer[]
+  survey       Survey         @relation(fields: [surveyId], references: [id], onDelete: Cascade)
+
+  @@index([surveyId, isComplete])
+  @@index([respondentId])
+  @@map("survey_responses")
+}
+
+model SurveyAnswer {
+  id         Int            @id @default(autoincrement())
+  responseId Int            @map("response_id")
+  questionId Int            @map("question_id")
+  answerText String         @map("answer_text")
+  createdAt  DateTime       @default(now()) @map("created_at")
+  updatedAt  DateTime       @updatedAt @map("updated_at")
+  question   SurveyQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  response   SurveyResponse @relation(fields: [responseId], references: [id], onDelete: Cascade)
+
+  @@index([responseId])
+  @@index([questionId])
+  @@map("survey_answers")
+}
+
+enum UserStatus {
+  Active
+  Inactive
+  Pending
+  Suspended
+
+  @@map("user_statuses")
+}
+
+enum GadPlanStatus {
+  Draft
+  ForApproval
+  Approved
+  ReturnForImprovement
+
+  @@map("gad_plan_statuses")
+}
+
+enum AgencyStatus {
+  Active
+  Inactive
+
+  @@map("agency_statuses")
+}
+
+enum OfficeUnitStatus {
+  Active
+  Inactive
+
+  @@map("office_unit_statuses")
+}
+
+enum OfficeUnitType {
+  Office
+  Unit
+
+  @@map("office_unit_types")
+}
+
+enum BudgetSourceStatus {
+  Active
+  Inactive
+
+  @@map("budget_source_statuses")
+}
+
+enum GadActivityStatus {
+  Pending
+  Completed
+  Rejected
+  Canceled
+
+  @@map("gad_activity_statuses")
+}
+
+enum FocusType {
+  Client_Focused       @map("Client-Focused")
+  Organization_Focused @map("Organization-Focused")
+
+  @@map("focus_types")
+}
+
+enum ReportStatus {
+  Generating
+  Completed
+  Failed
+
+  @@map("report_statuses")
+}
+
+enum ReportType {
+  annual_plan
+  accomplishment
+  budget_utilization
+  quarterly_progress
+  activity_implementation
+
+  @@map("report_types")
+}
+
+enum ReportFormat {
+  excel
+  pdf
+  word
+
+  @@map("report_formats")
+}
+
+enum PsAttributionStatus {
+  Active
+  Inactive
+  Completed
+
+  @@map("ps_attribution_statuses")
+}
+
+enum EventStatus {
+  Scheduled
+  Ongoing
+  Completed
+  Cancelled
+
+  @@map("event_statuses")
+}
+
+enum AttendanceStatus {
+  Registered
+  Attended
+  Absent
+  Cancelled
+
+  @@map("attendance_statuses")
+}
+
+enum SurveyType {
+  TrainingNeedsAssessment
+  ProgramEvaluation
+  FocalPointAssessment
+  GenderAudit
+  CustomSurvey
+
+  @@map("survey_types")
+}
+
+enum SurveyStatus {
+  Draft
+  Active
+  Closed
+  Archived
+
+  @@map("survey_statuses")
+}
+
+enum QuestionType {
+  MultipleChoice
+  Checkbox
+  ShortText
+  LongText
+  Rating
+  Scale
+  YesNo
+  Dropdown
+  RankingOrder
+
+  @@map("question_types")
+}
+
+enum QuestionCategory {
+  Demographics
+  Training
+  WorkEnvironment
+  GenderSensitivity
+  PolicyAwareness
+  ResourceAllocation
+  Impact
+  Satisfaction
+  Custom
+
+  @@map("question_categories")
+}
